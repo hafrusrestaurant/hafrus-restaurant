@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hafrusrestaurant.github.io/hafrus-restaurant/sitemap.xml

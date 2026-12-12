@@ -1794,11 +1794,13 @@
         return showToast('Please enter a valid 10+ digit WhatsApp Number.');
       }
 
+      const bookingType = customRequests.length ? 'SPECIAL_REQUEST' : 'AVAILABLE_ONLY';
       const refId = 'HFR-2026-' + Math.floor(1000 + Math.random() * 9000);
       const lines = [
         `*HAFRUS RESTAURANT (ஹாஃப்ருஸ்)*`,
         `*DINE-IN TABLE & FOOD PRE-ORDER*`,
         `Booking Ref: ${refId}`,
+        `Menu Status: [${bookingType}]`,
         `--------------------------------`,
         `Guest Name: ${name}`,
         `Guest WhatsApp: ${waRaw}`,
@@ -1809,9 +1811,14 @@
         `*PRE-ORDERED MENU ITEMS:*`
       ];
 
-      Object.entries(cart).forEach(([dish, info]) => {
-        lines.push(`• ${info.qty}x ${dish} — ₹${info.price * info.qty}`);
-      });
+      const cartEntries = Object.entries(cart);
+      if (cartEntries.length) {
+        cartEntries.forEach(([dish, info]) => {
+          lines.push(`• ${info.qty}x ${dish} — ₹${info.price * info.qty}`);
+        });
+      } else {
+        lines.push(`• None (Specialty / Custom Request Only)`);
+      }
 
       if (customRequests.length) {
         lines.push(``);

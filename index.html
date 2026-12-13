@@ -785,19 +785,14 @@
       <!-- Printable Itemized Check -->
       <div id="pass-check-box" class="bg-obsidian border border-gold-deep/45 rounded-2xl p-4 sm:p-5 text-xs text-ivory/90 space-y-3 mb-4"></div>
 
-      <!-- UPI Payment Box (Shown when customer clicks Pay to Confirm) -->
+      <!-- Payment / Next-Step Box (No personal UPI ID shown publicly on website) -->
       <div id="pass-pay-box" class="hidden bg-obsidian-elevated border-2 border-gold-mid/70 rounded-2xl p-4 text-center space-y-3 mb-4">
-        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-bright block">Complete UPI Payment to Confirm</span>
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-2">
-          <span class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold-deep/45 font-mono text-xs font-bold text-white" id="pass-upi-id">hameedabdurrahmanm@okhdfcbank</span>
-          <button type="button" onclick="copyUpiId()" class="no-print px-3.5 py-2 rounded-xl bg-gold-mid/20 border border-gold-mid/60 text-[11px] font-bold uppercase text-gold-bright hover:bg-gold-mid hover:text-obsidian">Copy UPI</button>
-        </div>
-        <p class="text-xs text-ivory/80">Amount Payable: <strong id="pass-pay-amount" class="text-gold-bright text-sm">₹0</strong> <span class="text-emerald-bright">(Payment details emailed!)</span></p>
-        <p class="text-[11px] text-gold-bright/90 bg-obsidian rounded-xl p-2.5 border border-gold-deep/35">📸 Please reply to our email (or WhatsApp <strong>+91 93427 85177</strong>) with your <strong>payment screenshot</strong>, then tap Confirm below.</p>
+        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-bright block">Payment Instructions Sent Privately</span>
+        <p class="text-xs text-ivory/85 leading-relaxed">
+          We have sent the secure payment instructions for <strong id="pass-pay-amount" class="text-gold-bright text-sm">₹0</strong> directly to your email (<strong id="pass-pay-email" class="text-emerald-bright"></strong>).
+        </p>
+        <p class="text-[11px] text-gold-bright/90 bg-obsidian rounded-xl p-2.5 border border-gold-deep/35">📸 Please complete payment using the instructions in your email, reply with your <strong>payment screenshot</strong>, and tap Confirm below.</p>
         <div class="no-print flex flex-col sm:flex-row gap-2.5 pt-1">
-          <a id="pass-upi-link" href="#" class="px-4 py-2.5 rounded-xl bg-obsidian border border-emerald-bright/65 text-xs font-bold uppercase tracking-wider text-emerald-bright hover:bg-emerald-bright hover:text-obsidian transition-all">
-            Open UPI App →
-          </a>
           <button id="btn-paid-confirm" type="button" onclick="confirmPaidBooking()" class="btn-gold-foil flex-1 py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider">
             💸 I Have Paid — Confirm Booking
           </button>
@@ -1815,7 +1810,6 @@
     }
 
     const BOOKING_API_URL = 'https://hafrus-whatsapp-bot.hafrusrestaurant.workers.dev';
-    const UPI_PAYMENT_ID = 'hameedabdurrahmanm@okhdfcbank';
     let currentCheckPayload = null;
     let currentBookingSession = null;
 
@@ -2009,14 +2003,11 @@
         }
 
         if (currentCheckPayload.bookingType === 'AVAILABLE_ONLY') {
-          const upi = data.upiId || UPI_PAYMENT_ID;
-          document.getElementById('pass-upi-id').textContent = upi;
           document.getElementById('pass-pay-amount').textContent = `₹${currentCheckPayload.netTotal}`;
-          document.getElementById('pass-upi-link').href =
-            `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent('Hafrus Restaurant')}&am=${encodeURIComponent(currentCheckPayload.netTotal)}&cu=INR&tn=${encodeURIComponent(currentCheckPayload.refId)}`;
+          document.getElementById('pass-pay-email').textContent = currentCheckPayload.guestEmail;
           document.getElementById('pass-pay-box').classList.remove('hidden');
           document.getElementById('pass-actions-initial').classList.add('hidden');
-          showToast('Auto-reply email sent! Complete UPI payment & tap I Have Paid.');
+          showToast('Payment instructions emailed! Reply with screenshot & tap Confirm.');
         } else {
           document.getElementById('pass-actions-initial').classList.add('hidden');
           document.getElementById('pass-situation-banner').innerHTML =
@@ -2080,10 +2071,6 @@
         // Guest gave details in check & clicked Cancel -> notify admin & email cancellation
         await submitCheckBooking('cancel');
       }
-    }
-
-    function copyUpiId() {
-      copyTextSafe(document.getElementById('pass-upi-id').textContent, 'UPI ID copied!');
     }
 
     function printBookingCheck() {

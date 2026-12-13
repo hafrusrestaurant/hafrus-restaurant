@@ -785,16 +785,19 @@
       <!-- Printable Itemized Check -->
       <div id="pass-check-box" class="bg-obsidian border border-gold-deep/45 rounded-2xl p-4 sm:p-5 text-xs text-ivory/90 space-y-3 mb-4"></div>
 
-      <!-- Payment / Next-Step Box (No personal UPI ID shown publicly on website) -->
-      <div id="pass-pay-box" class="hidden bg-obsidian-elevated border-2 border-gold-mid/70 rounded-2xl p-4 text-center space-y-3 mb-4">
-        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-bright block">Payment Instructions Sent Privately</span>
+      <!-- Verified Razorpay Payment Box (No manual self-confirm allowed) -->
+      <div id="pass-pay-box" class="hidden bg-obsidian-elevated border-2 border-emerald-bright/80 rounded-2xl p-4 text-center space-y-3 mb-4">
+        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-bright block">Verified Razorpay Checkout Ready</span>
         <p class="text-xs text-ivory/85 leading-relaxed">
-          We have sent the secure payment instructions for <strong id="pass-pay-amount" class="text-gold-bright text-sm">₹0</strong> directly to your email (<strong id="pass-pay-email" class="text-emerald-bright"></strong>).
+          Your locked payment link for <strong id="pass-pay-amount" class="text-gold-bright text-sm">₹0</strong> has been generated and emailed to <strong id="pass-pay-email" class="text-emerald-bright"></strong>.
         </p>
-        <p class="text-[11px] text-gold-bright/90 bg-obsidian rounded-xl p-2.5 border border-gold-deep/35">📸 Please complete payment using the instructions in your email, reply with your <strong>payment screenshot</strong>, and tap Confirm below.</p>
+        <p class="text-[11px] text-gold-bright/90 bg-obsidian rounded-xl p-2.5 border border-gold-deep/35">🔒 Booking confirms <strong>only after Razorpay verifies payment</strong>—no screenshot needed.</p>
         <div class="no-print flex flex-col sm:flex-row gap-2.5 pt-1">
-          <button id="btn-paid-confirm" type="button" onclick="confirmPaidBooking()" class="btn-gold-foil flex-1 py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider">
-            💸 I Have Paid — Confirm Booking
+          <a id="pass-rzp-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-gold-foil flex-1 py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-center">
+            💳 Pay via Razorpay →
+          </a>
+          <button id="btn-verify-payment" type="button" onclick="verifyRazorpayPayment()" class="px-4 py-2.5 rounded-xl bg-emerald-deep/65 border border-emerald-bright text-xs font-bold uppercase tracking-wider text-white hover:bg-emerald-bright hover:text-obsidian transition-all">
+            🔄 Verify Payment
           </button>
           <button type="button" onclick="cancelBookingFromCheck()" class="px-4 py-2.5 rounded-xl bg-red-950/70 border border-red-500/60 text-xs font-bold uppercase tracking-wider text-red-300 hover:bg-red-500 hover:text-white transition-all">
             ❌ Cancel
@@ -1934,7 +1937,7 @@
         badge.textContent = 'All-Time Available Items • Ready to Pay (5% Off)';
         badge.className = 'inline-block px-3.5 py-1 rounded-full bg-emerald-deep/60 border border-emerald-bright text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-bright mb-2';
         banner.className = 'p-3.5 rounded-2xl bg-emerald-deep/40 border border-emerald-bright/70 text-xs text-white leading-relaxed mb-4';
-        banner.innerHTML = '<strong>✅ All-Time Available Items Selected:</strong> Your items are ready to prepare! Click <strong>Pay to Confirm Your Booking</strong> below to receive your automatic confirmation email &amp; complete UPI payment.';
+        banner.innerHTML = '<strong>✅ All-Time Available Items Selected:</strong> Your items are ready! Click <strong>Pay to Confirm Your Booking</strong> below to generate your verified Razorpay link &amp; email copy.';
         primaryBtn.textContent = '💳 Pay to Confirm Your Booking';
         cancelBtn.textContent = '❌ Cancel Booking';
       } else {
@@ -2003,11 +2006,18 @@
         }
 
         if (currentCheckPayload.bookingType === 'AVAILABLE_ONLY') {
-          document.getElementById('pass-pay-amount').textContent = `₹${currentCheckPayload.netTotal}`;
+          const lockedTotal = data.netTotal ?? currentCheckPayload.netTotal;
+          document.getElementById('pass-pay-amount').textContent = `₹${lockedTotal}`;
           document.getElementById('pass-pay-email').textContent = currentCheckPayload.guestEmail;
+          const rzpAnchor = document.getElementById('pass-rzp-link');
+          rzpAnchor.href = data.paymentLinkUrl || '#';
+          rzpAnchor.textContent = `💳 Pay ₹${lockedTotal} via Razorpay →`;
           document.getElementById('pass-pay-box').classList.remove('hidden');
           document.getElementById('pass-actions-initial').classList.add('hidden');
-          showToast('Payment instructions emailed! Reply with screenshot & tap Confirm.');
+          showToast('Verified Razorpay link ready & emailed!');
+          if (data.paymentLinkUrl) {
+            window.open(data.paymentLinkUrl, '_blank', 'noopener,noreferrer');
+          }
         } else {
           document.getElementById('pass-actions-initial').classList.add('hidden');
           document.getElementById('pass-situation-banner').innerHTML =
@@ -2023,33 +2033,38 @@
       }
     }
 
-    async function confirmPaidBooking() {
+    async function verifyRazorpayPayment() {
       if (!currentBookingSession) return;
-      const btn = document.getElementById('btn-paid-confirm');
+      const btn = document.getElementById('btn-verify-payment');
       btn.disabled = true;
-      btn.textContent = 'Confirming booking...';
+      btn.textContent = 'Checking Razorpay...';
       try {
-        const res = await fetch(`${BOOKING_API_URL}/api/action`, {
+        const res = await fetch(`${BOOKING_API_URL}/api/verify-payment`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             refId: currentBookingSession.refId,
-            actionToken: currentBookingSession.actionToken,
-            op: 'confirm'
+            actionToken: currentBookingSession.actionToken
           })
         });
         const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || 'Confirmation failed.');
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Could not verify payment.');
+        if (!data.paid) {
+          btn.disabled = false;
+          btn.textContent = '🔄 Verify Payment';
+          showToast(`Payment not completed on Razorpay yet (status: ${data.status || 'pending'}).`);
+          return;
+        }
         document.getElementById('pass-pay-box').classList.add('hidden');
         document.getElementById('pass-situation-banner').innerHTML =
-          '<strong>🎉 Booking Confirmed!</strong> Your confirmation email has been sent to <strong>' +
+          '<strong>🎉 Payment Verified &amp; Booking Confirmed!</strong> Razorpay confirmed your payment and your confirmation email has been sent to <strong>' +
           escapeHtml(currentCheckPayload.guestEmail) +
-          '</strong> and Hafrus Reception has been notified. Please show your check at arrival.';
-        showToast('Booking Confirmed! Confirmation email sent.');
+          '</strong>.';
+        showToast('Payment verified by Razorpay! Booking Confirmed.');
       } catch (err) {
         btn.disabled = false;
-        btn.textContent = '💸 I Have Paid — Confirm Booking';
-        showToast(err.message || 'Could not confirm—please try again.');
+        btn.textContent = '🔄 Verify Payment';
+        showToast(err.message || 'Verification failed—please try again.');
       }
     }
 

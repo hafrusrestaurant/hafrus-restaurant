@@ -185,8 +185,11 @@
     <!-- Gentle Bottom-Only Scrim so Video Stays Crystal Clear -->
     <div class="absolute inset-x-0 bottom-0 h-[48vh] bg-gradient-to-t from-[#090806] via-[#090806]/75 to-transparent pointer-events-none"></div>
 
-    <!-- Top-Right Intro Control -->
-    <div class="absolute top-5 right-5 z-20 flex items-center justify-end">
+    <!-- Top-Right Intro Controls -->
+    <div class="absolute top-5 right-5 z-20 flex items-center justify-end gap-2.5">
+      <button id="intro-sound-btn" type="button" class="px-3.5 py-2 rounded-xl bg-obsidian/80 border border-gold-bright/80 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-bright hover:bg-gold-bright hover:text-obsidian transition-all shadow-lg animate-pulse">
+        🔇 Tap for Sound
+      </button>
       <button id="skip-intro-btn" type="button" class="px-4 py-2 rounded-xl bg-emerald-deep/60 border border-emerald-bright/70 text-[11px] font-bold uppercase tracking-[0.16em] text-white hover:bg-emerald-bright hover:text-obsidian transition-all">
         Skip Intro →
       </button>
@@ -961,6 +964,44 @@
       introTimer = setTimeout(() => finishIntro(), durationMs);
     }
 
+    function updateIntroSoundBtn() {
+      const vid = document.getElementById('intro-video');
+      const btn = document.getElementById('intro-sound-btn');
+      if (!vid || !btn) return;
+      if (vid.muted) {
+        btn.textContent = '🔇 Tap for Sound';
+        btn.className = 'px-3.5 py-2 rounded-xl bg-obsidian/80 border border-gold-bright/80 text-[11px] font-bold uppercase tracking-[0.14em] text-gold-bright hover:bg-gold-bright hover:text-obsidian transition-all shadow-lg animate-pulse';
+      } else {
+        btn.textContent = '🔊 Sound On';
+        btn.className = 'px-3.5 py-2 rounded-xl bg-emerald-deep/80 border border-emerald-bright text-[11px] font-bold uppercase tracking-[0.14em] text-white hover:bg-emerald-bright hover:text-obsidian transition-all shadow-lg';
+      }
+    }
+
+    function playIntroVideoWithAudioFallback(vid, canvas, preferUnmuted) {
+      if (!vid) return;
+      vid.volume = 1;
+      vid.muted = !preferUnmuted;
+      updateIntroSoundBtn();
+      vid.play().catch(() => {
+        // Browser blocked unmuted autoplay -> play muted and invite user to tap for sound
+        vid.muted = true;
+        updateIntroSoundBtn();
+        vid.play().catch(() => {
+          if (canvas) canvas.classList.remove('hidden');
+          vid.classList.add('hidden');
+        });
+      });
+    }
+
+    function toggleIntroSound(forceUnmute = false) {
+      const vid = document.getElementById('intro-video');
+      if (!vid) return;
+      vid.volume = 1;
+      vid.muted = forceUnmute ? false : !vid.muted;
+      if (vid.paused && !introDone) vid.play().catch(() => {});
+      updateIntroSoundBtn();
+    }
+
     function initIntroVideoOrFallback() {
       const vid = document.getElementById('intro-video');
       const canvas = document.getElementById('intro-canvas');
@@ -977,12 +1018,9 @@
         vid.classList.remove('hidden');
         const durMs = vid.duration && isFinite(vid.duration)
           ? Math.min(Math.max(vid.duration * 1000, 3200), 15000)
-          : 6000;
+          : 10500;
         vid.onended = () => finishIntro();
-        vid.play().catch(() => {
-          if (canvas) canvas.classList.remove('hidden');
-          vid.classList.add('hidden');
-        });
+        playIntroVideoWithAudioFallback(vid, canvas, true);
         startIntroSequence(durMs);
       }
 
@@ -1043,16 +1081,25 @@
         vid.classList.remove('hidden');
         vid.currentTime = 0;
         vid.onended = () => finishIntro();
-        vid.play().catch(() => {});
+        playIntroVideoWithAudioFallback(vid, canvas, true);
         const durMs = vid.duration && isFinite(vid.duration)
           ? Math.min(Math.max(vid.duration * 1000, 3200), 15000)
-          : 6000;
+          : 10500;
         startIntroSequence(durMs);
       } else {
         startIntroSequence(3200);
       }
     }
 
+    document.getElementById('intro-sound-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleIntroSound(false);
+    });
+    document.getElementById('intro-overlay').addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('#skip-intro-btn, #intro-sound-btn')) return;
+      const vid = document.getElementById('intro-video');
+      if (vid && vid.muted) toggleIntroSound(true);
+    });
     document.getElementById('skip-intro-btn').addEventListener('click', finishIntro);
 
     // =========================================================================

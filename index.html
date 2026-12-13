@@ -163,6 +163,15 @@
     ::-webkit-scrollbar-track { background: #090806; }
     ::-webkit-scrollbar-thumb { background: #3A311E; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: #D4AF37; }
+
+    /* Print Check only */
+    @media print {
+      body > *:not(#confirm-modal) { display: none !important; }
+      #confirm-modal { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; }
+      #confirm-modal > div { border: 1px solid #333 !important; background: #fff !important; color: #000 !important; box-shadow: none !important; max-width: 100% !important; }
+      #confirm-modal * { color: #000 !important; }
+      .no-print { display: none !important; }
+    }
   </style>
 </head>
 <body class="bg-obsidian text-white antialiased selection:bg-gold-mid selection:text-obsidian">
@@ -659,7 +668,7 @@
           <div class="lg:col-span-5 obsidian-glass rounded-3xl border border-gold-deep/45 p-6 sm:p-7 space-y-5">
             <div>
               <h3 class="font-cinzel font-black text-xl text-gold-foil tracking-wider">RESERVATION DETAILS</h3>
-              <p class="text-xs text-ivory/75 mt-1">All booking confirmations are sent directly via WhatsApp with your 5% website discount.</p>
+              <p class="text-xs text-ivory/75 mt-1">Review your dine-in check, pay via UPI, and receive instant email confirmation with your 5% website discount.</p>
             </div>
 
             <div class="p-3.5 rounded-2xl bg-gold-mid/15 border border-gold-mid/55 text-xs text-gold-bright">
@@ -681,8 +690,13 @@
               </div>
 
               <div>
-                <label for="res-whatsapp" class="block text-[10px] font-bold uppercase tracking-wider text-emerald-bright mb-1.5">WhatsApp Number (Only) *</label>
+                <label for="res-whatsapp" class="block text-[10px] font-bold uppercase tracking-wider text-emerald-bright mb-1.5">WhatsApp Number *</label>
                 <input id="res-whatsapp" type="tel" placeholder="e.g. 9876543210 (10+ digits)" oninput="updateStickyBar()" class="w-full rounded-xl bg-obsidian border border-emerald-bright/55 px-4 py-3 text-xs font-semibold text-white placeholder-ivory/40 focus:outline-none focus:border-gold-bright">
+              </div>
+
+              <div>
+                <label for="res-email" class="block text-[10px] font-bold uppercase tracking-wider text-gold-bright mb-1.5">Guest Email (For Auto-Confirmation &amp; Check) *</label>
+                <input id="res-email" type="email" placeholder="e.g. yourname@gmail.com" oninput="updateStickyBar()" class="w-full rounded-xl bg-obsidian border border-gold-deep/45 px-4 py-3 text-xs font-semibold text-white placeholder-ivory/40 focus:outline-none focus:border-emerald-bright">
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -724,7 +738,7 @@
         <button type="button" onclick="switchHubTab('table'); document.getElementById('booking-hub').scrollIntoView({behavior:'smooth'});" id="bar-step-table" class="px-3 py-1.5 rounded-xl bg-obsidian border border-gold-deep/45 text-ivory/75">☐ Table: Not Selected</button>
       </div>
       <button type="button" onclick="confirmAndSendWhatsApp()" class="btn-gold-foil w-full md:w-auto px-6 py-3 rounded-xl font-bold text-xs uppercase tracking-[0.16em]">
-        Confirm &amp; Send to WhatsApp (5% Off) →
+        Review Check &amp; Confirm (5% Off) →
       </button>
     </div>
   </div>
@@ -752,22 +766,63 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: CONFIRMATION PASS ==================== -->
+  <!-- ==================== MODAL: PRINT CHECK & CONFIRMATION ==================== -->
   <div id="confirm-modal" class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-    <div class="relative w-full max-w-lg rounded-3xl obsidian-glass border-2 border-emerald-bright p-6 sm:p-7 text-center shadow-emerald-glow">
-      <button onclick="closeConfirmModal()" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-obsidian border border-gold-deep/50 text-gold-bright font-bold hover:bg-gold-mid hover:text-obsidian">×</button>
-      <span class="inline-block px-3.5 py-1 rounded-full bg-emerald-deep/60 border border-emerald-bright text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-bright mb-2">
-        Pre-Order &amp; Table Request Ready (5% Off Applied)
-      </span>
-      <h3 class="font-cinzel font-black text-2xl text-gold-foil">HAFRUS DINE-IN PASS</h3>
-      <p id="pass-id" class="text-xs font-bold text-ivory/80 mt-1 mb-4"></p>
-      <pre id="pass-summary" class="text-left text-[11px] leading-relaxed font-sans whitespace-pre-wrap bg-obsidian border border-gold-deep/40 rounded-2xl p-4 text-ivory/90 max-h-60 overflow-y-auto mb-5"></pre>
-      <div class="flex flex-col sm:flex-row gap-2.5">
-        <button type="button" onclick="reopenBookingWhatsApp()" class="btn-gold-foil flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-wider">
-          Open WhatsApp Again →
+    <div class="relative w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-3xl obsidian-glass border-2 border-emerald-bright p-6 sm:p-7 shadow-emerald-glow">
+      <button onclick="closeConfirmModal()" type="button" class="no-print absolute top-4 right-4 w-9 h-9 rounded-full bg-obsidian border border-gold-deep/50 text-gold-bright font-bold hover:bg-gold-mid hover:text-obsidian">×</button>
+
+      <div class="text-center mb-4">
+        <span id="pass-status-badge" class="inline-block px-3.5 py-1 rounded-full bg-emerald-deep/60 border border-emerald-bright text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-bright mb-2">
+          Dine-In Check • 5% Website Offer Applied
+        </span>
+        <h3 class="font-cinzel font-black text-2xl text-gold-foil">HAFRUS DINE-IN CHECK</h3>
+        <p id="pass-id" class="text-xs font-bold text-ivory/80 mt-1"></p>
+      </div>
+
+      <!-- Situation Notice (Available Only vs Specialty Request) -->
+      <div id="pass-situation-banner" class="p-3.5 rounded-2xl text-xs leading-relaxed mb-4"></div>
+
+      <!-- Printable Itemized Check -->
+      <div id="pass-check-box" class="bg-obsidian border border-gold-deep/45 rounded-2xl p-4 sm:p-5 text-xs text-ivory/90 space-y-3 mb-4"></div>
+
+      <!-- UPI Payment Box (Shown when customer clicks Pay to Confirm) -->
+      <div id="pass-pay-box" class="hidden bg-obsidian-elevated border-2 border-gold-mid/70 rounded-2xl p-4 text-center space-y-3 mb-4">
+        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-bright block">Complete UPI Payment to Confirm</span>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-2">
+          <span class="px-3.5 py-2 rounded-xl bg-obsidian border border-gold-deep/45 font-mono text-xs font-bold text-white" id="pass-upi-id">hameedabdurrahmanm@okhdfcbank</span>
+          <button type="button" onclick="copyUpiId()" class="no-print px-3.5 py-2 rounded-xl bg-gold-mid/20 border border-gold-mid/60 text-[11px] font-bold uppercase text-gold-bright hover:bg-gold-mid hover:text-obsidian">Copy UPI</button>
+        </div>
+        <p class="text-xs text-ivory/80">Amount Payable: <strong id="pass-pay-amount" class="text-gold-bright text-sm">₹0</strong> <span class="text-emerald-bright">(Payment details emailed!)</span></p>
+        <p class="text-[11px] text-gold-bright/90 bg-obsidian rounded-xl p-2.5 border border-gold-deep/35">📸 Please reply to our email (or WhatsApp <strong>+91 93427 85177</strong>) with your <strong>payment screenshot</strong>, then tap Confirm below.</p>
+        <div class="no-print flex flex-col sm:flex-row gap-2.5 pt-1">
+          <a id="pass-upi-link" href="#" class="px-4 py-2.5 rounded-xl bg-obsidian border border-emerald-bright/65 text-xs font-bold uppercase tracking-wider text-emerald-bright hover:bg-emerald-bright hover:text-obsidian transition-all">
+            Open UPI App →
+          </a>
+          <button id="btn-paid-confirm" type="button" onclick="confirmPaidBooking()" class="btn-gold-foil flex-1 py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider">
+            💸 I Have Paid — Confirm Booking
+          </button>
+          <button type="button" onclick="cancelBookingFromCheck()" class="px-4 py-2.5 rounded-xl bg-red-950/70 border border-red-500/60 text-xs font-bold uppercase tracking-wider text-red-300 hover:bg-red-500 hover:text-white transition-all">
+            ❌ Cancel
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Action Buttons (Pay / Submit Specialty / Cancel / Print) -->
+      <div id="pass-actions-initial" class="no-print flex flex-col sm:flex-row gap-2.5 mb-2.5">
+        <button id="btn-primary-check-action" type="button" onclick="submitCheckBooking('submit')" class="btn-gold-foil flex-1 py-3 rounded-xl text-xs font-bold uppercase tracking-wider">
+          💳 Pay to Confirm Your Booking
         </button>
-        <button type="button" onclick="copyBookingSummary()" class="px-5 py-3 rounded-xl bg-obsidian border border-gold-deep/55 text-xs font-bold uppercase tracking-wider text-gold-bright hover:border-emerald-bright hover:text-white">
-          Copy Summary
+        <button id="btn-cancel-check" type="button" onclick="cancelBookingFromCheck()" class="px-5 py-3 rounded-xl bg-red-950/70 border border-red-500/60 text-xs font-bold uppercase tracking-wider text-red-300 hover:bg-red-500 hover:text-white transition-all">
+          ❌ Cancel Booking
+        </button>
+      </div>
+
+      <div class="no-print flex flex-col sm:flex-row gap-2.5">
+        <button type="button" onclick="printBookingCheck()" class="flex-1 py-2.5 rounded-xl bg-obsidian border border-gold-deep/55 text-xs font-bold uppercase tracking-wider text-gold-bright hover:border-emerald-bright hover:text-white">
+          🖨️ Print / Save Check
+        </button>
+        <button type="button" onclick="copyBookingSummary()" class="flex-1 py-2.5 rounded-xl bg-obsidian border border-gold-deep/55 text-xs font-bold uppercase tracking-wider text-ivory/85 hover:border-gold-bright hover:text-gold-bright">
+          Copy Check Text
         </button>
       </div>
     </div>
@@ -1759,6 +1814,19 @@
       }
     }
 
+    const BOOKING_API_URL = 'https://hafrus-whatsapp-bot.hafrusrestaurant.workers.dev';
+    const UPI_PAYMENT_ID = 'hameedabdurrahmanm@okhdfcbank';
+    let currentCheckPayload = null;
+    let currentBookingSession = null;
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function confirmAndSendWhatsApp() {
       const { count, subtotal, discount, netTotal } = getOrderStats();
       if (count === 0) {
@@ -1775,9 +1843,10 @@
 
       const name = (document.getElementById('res-name').value || '').trim();
       const waRaw = (document.getElementById('res-whatsapp').value || '').replace(/\D/g, '');
+      const email = (document.getElementById('res-email').value || '').trim();
       const dateVal = document.getElementById('res-date').value;
       const timeVal = document.getElementById('res-time').value;
-      const guestsVal = document.getElementById('res-guests').value || '2';
+      const guestsVal = Number(document.getElementById('res-guests').value) || 2;
 
       if (!dateVal || dateVal < minAllowedDateStr) {
         switchHubTab('table');
@@ -1793,64 +1862,236 @@
         document.getElementById('res-whatsapp').focus();
         return showToast('Please enter a valid 10+ digit WhatsApp Number.');
       }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        switchHubTab('table');
+        document.getElementById('res-email').focus();
+        return showToast('Please enter a valid Email address for your auto-reply confirmation.');
+      }
 
       const bookingType = customRequests.length ? 'SPECIAL_REQUEST' : 'AVAILABLE_ONLY';
       const refId = 'HFR-2026-' + Math.floor(1000 + Math.random() * 9000);
+      const availableItems = Object.entries(cart).map(([dish, info]) => ({
+        name: dish,
+        qty: info.qty,
+        price: info.price
+      }));
+      const specialItems = customRequests.map(r => ({
+        name: r.name,
+        qty: r.qty,
+        price: r.price || 0
+      }));
+
+      currentCheckPayload = {
+        refId,
+        bookingType,
+        guestName: name,
+        guestEmail: email,
+        guestWhatsapp: waRaw,
+        tableId: selectedTable.id,
+        tableCap: selectedTable.cap,
+        partySize: guestsVal,
+        diningDate: dateVal,
+        timeSlot: timeVal,
+        availableItems,
+        specialItems,
+        subtotal,
+        discount,
+        netTotal
+      };
+      currentBookingSession = null;
+
       const lines = [
-        `*HAFRUS RESTAURANT (ஹாஃப்ருஸ்)*`,
-        `*DINE-IN TABLE & FOOD PRE-ORDER*`,
-        `Booking Ref: ${refId}`,
+        `HAFRUS RESTAURANT (ஹாஃப்ருஸ்)`,
+        `DINE-IN CHECK — ${refId}`,
         `Menu Status: [${bookingType}]`,
         `--------------------------------`,
-        `Guest Name: ${name}`,
-        `Guest WhatsApp: ${waRaw}`,
-        `Table: ${selectedTable.id} (${selectedTable.cap}-Seater)`,
-        `Party Size: ${guestsVal} Guests`,
+        `Guest: ${name} | Email: ${email}`,
+        `WhatsApp: ${waRaw}`,
+        `Table: ${selectedTable.id} (${selectedTable.cap}-Seater) | ${guestsVal} Guests`,
         `Date: ${dateVal} | Time: ${timeVal}`,
-        `--------------------------------`,
-        `*PRE-ORDERED MENU ITEMS:*`
+        `--------------------------------`
       ];
-
-      const cartEntries = Object.entries(cart);
-      if (cartEntries.length) {
-        cartEntries.forEach(([dish, info]) => {
-          lines.push(`• ${info.qty}x ${dish} — ₹${info.price * info.qty}`);
-        });
-      } else {
-        lines.push(`• None (Specialty / Custom Request Only)`);
-      }
-
-      if (customRequests.length) {
+      availableItems.forEach(i => lines.push(`• ${i.qty}x ${i.name} — ₹${i.price * i.qty}`));
+      if (specialItems.length) {
         lines.push(``);
-        lines.push(`*SPECIALTY / CUSTOM REQUESTS (Kitchen Approval):*`);
-        customRequests.forEach(r => {
-          lines.push(`• ${r.qty}x ${r.name}${r.price > 0 ? ` (Est. ₹${r.price * r.qty})` : ''}`);
-        });
+        lines.push(`SPECIALTY / UNAVAILABLE REQUESTS:`);
+        specialItems.forEach(r => lines.push(`• ${r.qty}x ${r.name}${r.price > 0 ? ` (Est. ₹${r.price * r.qty})` : ''}`));
       }
-
       lines.push(`--------------------------------`);
       lines.push(`Subtotal: ₹${subtotal}`);
       lines.push(`Website Booking Offer (5% Off): -₹${discount}`);
-      lines.push(`*Estimated Total (After 5% Off): ₹${netTotal}*`);
-      lines.push(`Sent via Hafrus Official Website`);
-
+      lines.push(`Net Payable: ₹${netTotal}`);
       lastBookingText = lines.join('\n');
 
+      // Populate Print Check UI
       document.getElementById('pass-id').textContent = `Reference ID: ${refId}`;
-      document.getElementById('pass-summary').textContent = lastBookingText;
+      const badge = document.getElementById('pass-status-badge');
+      const banner = document.getElementById('pass-situation-banner');
+      const primaryBtn = document.getElementById('btn-primary-check-action');
+      const cancelBtn = document.getElementById('btn-cancel-check');
+      const payBox = document.getElementById('pass-pay-box');
+
+      payBox.classList.add('hidden');
+      document.getElementById('pass-actions-initial').classList.remove('hidden');
+      primaryBtn.disabled = false;
+      cancelBtn.disabled = false;
+
+      if (bookingType === 'AVAILABLE_ONLY') {
+        badge.textContent = 'All-Time Available Items • Ready to Pay (5% Off)';
+        badge.className = 'inline-block px-3.5 py-1 rounded-full bg-emerald-deep/60 border border-emerald-bright text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-bright mb-2';
+        banner.className = 'p-3.5 rounded-2xl bg-emerald-deep/40 border border-emerald-bright/70 text-xs text-white leading-relaxed mb-4';
+        banner.innerHTML = '<strong>✅ All-Time Available Items Selected:</strong> Your items are ready to prepare! Click <strong>Pay to Confirm Your Booking</strong> below to receive your automatic confirmation email &amp; complete UPI payment.';
+        primaryBtn.textContent = '💳 Pay to Confirm Your Booking';
+        cancelBtn.textContent = '❌ Cancel Booking';
+      } else {
+        badge.textContent = 'Specialty / Unavailable Dish • Admin Approval Needed';
+        badge.className = 'inline-block px-3.5 py-1 rounded-full bg-gold-mid/20 border border-gold-mid text-[10px] font-bold uppercase tracking-[0.2em] text-gold-bright mb-2';
+        banner.className = 'p-3.5 rounded-2xl bg-gold-mid/15 border border-gold-mid/60 text-xs text-gold-bright leading-relaxed mb-4';
+        banner.innerHTML = '<strong>✨ Specialty / Unavailable Dish Included:</strong> Our Hafrus Kitchen Admin needs to verify availability before payment. Click <strong>Submit Specialty Request</strong> to get an automated reply email—please wait <strong>30–60 minutes</strong> while someone checks availability and assists you.';
+        primaryBtn.textContent = '📩 Submit Specialty Request';
+        cancelBtn.textContent = '❌ Cancel Request';
+      }
+
+      const availRowsHtml = availableItems.map(i => `
+        <div class="flex justify-between gap-2 py-1 border-b border-gold-deep/20">
+          <span>${i.qty}x ${escapeHtml(i.name)}</span>
+          <span class="font-bold text-gold-bright">₹${i.price * i.qty}</span>
+        </div>`).join('');
+
+      const specialRowsHtml = specialItems.map(r => `
+        <div class="flex justify-between gap-2 py-1 border-b border-gold-deep/20 text-gold-bright">
+          <span>${r.qty}x ${escapeHtml(r.name)} <em>(Specialty)</em></span>
+          <span class="font-bold">${r.price > 0 ? `Est. ₹${r.price * r.qty}` : 'Chef Quote'}</span>
+        </div>`).join('');
+
+      document.getElementById('pass-check-box').innerHTML = `
+        <div class="grid grid-cols-2 gap-y-1.5 text-[11px] pb-3 border-b border-gold-deep/30">
+          <div><span class="text-ivory/60">Guest:</span> <strong class="text-white">${escapeHtml(name)}</strong></div>
+          <div class="text-right"><span class="text-ivory/60">Table:</span> <strong class="text-emerald-bright">${escapeHtml(selectedTable.id)} (${guestsVal} Guests)</strong></div>
+          <div><span class="text-ivory/60">Email:</span> <strong class="text-white">${escapeHtml(email)}</strong></div>
+          <div class="text-right"><span class="text-ivory/60">WhatsApp:</span> <strong class="text-white">${escapeHtml(waRaw)}</strong></div>
+          <div class="col-span-2"><span class="text-ivory/60">Dining Slot:</span> <strong class="text-gold-bright">${escapeHtml(dateVal)} • ${escapeHtml(timeVal)}</strong></div>
+        </div>
+        <div class="space-y-1">${availRowsHtml}${specialRowsHtml}</div>
+        <div class="pt-2 border-t border-gold-deep/35 space-y-1">
+          <div class="flex justify-between"><span>Subtotal</span><span>₹${subtotal}</span></div>
+          <div class="flex justify-between text-emerald-bright"><span>Website Booking Offer (5% Off)</span><span>-₹${discount}</span></div>
+          <div class="flex justify-between text-sm font-black text-gold-bright pt-1"><span>Net Payable</span><span>₹${netTotal}</span></div>
+        </div>`;
+
       const modal = document.getElementById('confirm-modal');
       modal.classList.remove('hidden'); modal.classList.add('flex');
-
-      reopenBookingWhatsApp();
     }
 
-    function reopenBookingWhatsApp() {
-      const cleanOwner = (ownerCfg.ownerWa || '919342785177').replace(/\D/g, '');
-      window.open(`https://wa.me/${cleanOwner}?text=${encodeURIComponent(lastBookingText)}`, '_blank', 'noopener,noreferrer');
+    async function submitCheckBooking(intent) {
+      if (!currentCheckPayload) return;
+      const primaryBtn = document.getElementById('btn-primary-check-action');
+      const prevLabel = primaryBtn.textContent;
+      primaryBtn.disabled = true;
+      primaryBtn.textContent = 'Sending automated email...';
+
+      try {
+        const res = await fetch(`${BOOKING_API_URL}/api/book`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...currentCheckPayload, intent })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Could not submit booking.');
+        }
+        currentBookingSession = data;
+
+        if (intent === 'cancel') {
+          showToast('Booking cancelled and confirmation emailed.');
+          closeConfirmModal();
+          return;
+        }
+
+        if (currentCheckPayload.bookingType === 'AVAILABLE_ONLY') {
+          const upi = data.upiId || UPI_PAYMENT_ID;
+          document.getElementById('pass-upi-id').textContent = upi;
+          document.getElementById('pass-pay-amount').textContent = `₹${currentCheckPayload.netTotal}`;
+          document.getElementById('pass-upi-link').href =
+            `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent('Hafrus Restaurant')}&am=${encodeURIComponent(currentCheckPayload.netTotal)}&cu=INR&tn=${encodeURIComponent(currentCheckPayload.refId)}`;
+          document.getElementById('pass-pay-box').classList.remove('hidden');
+          document.getElementById('pass-actions-initial').classList.add('hidden');
+          showToast('Auto-reply email sent! Complete UPI payment & tap I Have Paid.');
+        } else {
+          document.getElementById('pass-actions-initial').classList.add('hidden');
+          document.getElementById('pass-situation-banner').innerHTML =
+            '<strong>📩 Specialty Request Submitted!</strong> An automated email has been sent to <strong>' +
+            escapeHtml(currentCheckPayload.guestEmail) +
+            '</strong> and our Hafrus Admin has been alerted. Please wait around <strong>30–60 minutes</strong> while we check availability and assist you.';
+          showToast('Specialty request sent! Admin alerted & auto-reply emailed.');
+        }
+      } catch (err) {
+        primaryBtn.disabled = false;
+        primaryBtn.textContent = prevLabel;
+        showToast(err.message || 'Network error—please try again.');
+      }
+    }
+
+    async function confirmPaidBooking() {
+      if (!currentBookingSession) return;
+      const btn = document.getElementById('btn-paid-confirm');
+      btn.disabled = true;
+      btn.textContent = 'Confirming booking...';
+      try {
+        const res = await fetch(`${BOOKING_API_URL}/api/action`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            refId: currentBookingSession.refId,
+            actionToken: currentBookingSession.actionToken,
+            op: 'confirm'
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Confirmation failed.');
+        document.getElementById('pass-pay-box').classList.add('hidden');
+        document.getElementById('pass-situation-banner').innerHTML =
+          '<strong>🎉 Booking Confirmed!</strong> Your confirmation email has been sent to <strong>' +
+          escapeHtml(currentCheckPayload.guestEmail) +
+          '</strong> and Hafrus Reception has been notified. Please show your check at arrival.';
+        showToast('Booking Confirmed! Confirmation email sent.');
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = '💸 I Have Paid — Confirm Booking';
+        showToast(err.message || 'Could not confirm—please try again.');
+      }
+    }
+
+    async function cancelBookingFromCheck() {
+      if (!currentCheckPayload) return closeConfirmModal();
+      if (currentBookingSession) {
+        await fetch(`${BOOKING_API_URL}/api/action`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            refId: currentBookingSession.refId,
+            actionToken: currentBookingSession.actionToken,
+            op: 'cancel'
+          })
+        }).catch(() => {});
+        showToast('Booking cancelled and Hafrus notified.');
+        closeConfirmModal();
+      } else {
+        // Guest gave details in check & clicked Cancel -> notify admin & email cancellation
+        await submitCheckBooking('cancel');
+      }
+    }
+
+    function copyUpiId() {
+      copyTextSafe(document.getElementById('pass-upi-id').textContent, 'UPI ID copied!');
+    }
+
+    function printBookingCheck() {
+      window.print();
     }
 
     function copyBookingSummary() {
-      copyTextSafe(lastBookingText, 'Booking summary copied to clipboard!');
+      copyTextSafe(lastBookingText, 'Check summary copied to clipboard!');
     }
 
     function closeConfirmModal() {
